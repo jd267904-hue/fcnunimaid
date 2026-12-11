@@ -1,0 +1,35 @@
+workflows:
+  fcn-unimaid-android:
+    name: FCN Unimaid Android
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      android_signing:
+        - fcn_unimaid_android_signing
+      vars:
+        PACKAGE_NAME: com.fcnunimaid.app
+    scripts:
+      - name: Generate Android platform scaffold
+        script: cd apps/mobile && flutter create --platforms=android --org com.fcnunimaid --project-name app .
+      - name: Get Flutter packages
+        script: cd apps/mobile && flutter pub get
+      - name: Analyze Flutter code
+        script: cd apps/mobile && flutter analyze --no-fatal-infos
+      - name: Run Flutter tests
+        script: cd apps/mobile && flutter test
+      - name: Build release APK
+        script: cd apps/mobile && flutter build apk --release --dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
+      - name: Build Android App Bundle
+        script: cd apps/mobile && flutter build appbundle --release --dart-define=SUPABASE_URL=$SUPABASE_URL --dart-define=SUPABASE_PUBLISHABLE_KEY=$SUPABASE_PUBLISHABLE_KEY
+    artifacts:
+      - apps/mobile/build/**/outputs/**/*.apk
+      - apps/mobile/build/**/outputs/**/*.aab
+      - apps/mobile/build/**/mapping.txt
+    publishing:
+      email:
+        recipients:
+          - $CM_EMAIL
+        notify:
+          success: true
+          failure: true
